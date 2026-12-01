@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#163f39">
+<title>智能筊杯 · 判面实验台</title>
+<script>
+// 调参区。加速度以 g 计，角速度以 °/s 计，所有时间以 ms 计。
+const CFG = Object.freeze({
+  face: 0.5, settleMs: 400, axisStdG: 0.03, gyroDps: 5, confirmMs: 200,
+  minG: 0.9, maxG: 1.1, gravity: 9.80665, maxGapMs: 100, timeoutMs: 5000,
+  calGyroLimit: 10, calGyroStd: 0.8, prepareMs: 3000, recordMs: 1800, simTickMs: 20
+});
+</script>
+<style>
+:root{color-scheme:light;--ink:#183b34;--sub:#52685e;--line:#cfd7c9;--page:#f3f3e9;--paper:#fdfdf5;--dark:#153d36;--lime:#d2ed98;--red:#8c3c27;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}.wrap{width:min(1056px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line);padding:15px 0}header .wrap,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.06em}.logo{width:30px;height:30px;background:var(--dark);color:var(--lime);display:grid;place-items:center;border-radius:8px;font-size:20px;font-family:serif}.ref,.mono,.unit{font-family:var(--mono);font-variant-numeric:tabular-nums}.ref{font-size:12px;color:var(--sub)}main{padding:34px 0 42px}.intro{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:22px}h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4.5vw,48px);font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.22;letter-spacing:.02em}h2{font-size:19px}h3{font-size:15px}.sub,.note,details p{color:var(--sub);font-size:14px}.intro p{margin-top:7px}.toggle{display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:11px;background:#e7eade}.toggle button{border:0;background:transparent;padding:8px 15px}.toggle button[aria-pressed=true]{background:var(--dark);color:white}
+button,select{font:inherit;font-size:14px;font-weight:620;color:var(--ink)}button{border:1px solid #acbaac;background:var(--paper);border-radius:8px;padding:10px 15px;min-height:44px;cursor:pointer}button:enabled:hover{filter:brightness(.95)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cc8039;outline-offset:3px}button:disabled{opacity:.5;cursor:default}.primary{background:var(--dark);border-color:var(--dark);color:white}.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px;align-items:stretch}.panel{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:22px}.instrument{border-color:var(--dark);background:var(--dark);color:#f2f6df;overflow:hidden}.instrument h2{font-size:16px}.tag{font-size:12px;display:inline-flex;gap:7px;align-items:center;color:#d5e8d1}.tag:before{content:"";background:var(--lime);width:7px;height:7px;border-radius:50%}.meter{width:min(100%,360px);margin:10px auto 4px;position:relative;text-align:center}.meter svg{width:100%;display:block}.reading{position:absolute;bottom:1%;left:0;right:0;pointer-events:none}.reading b{font:clamp(34px,6vw,52px)/1 var(--mono);letter-spacing:-.065em;display:block;color:var(--lime)}.reading span{font-size:12px;color:#d2e0cf}.axis{display:flex;justify-content:space-between;margin:2px 5% 13px;color:#c1d3c5;font-size:12px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #46665a;padding-top:10px;gap:5px}.metrics small,.metrics b{display:block}.metrics small{font-size:12px;color:#cedbcf}.metrics b{font:16px var(--mono);margin-top:3px}.unit{font-size:11px;color:#c5d6c7}.pair{display:flex;flex-direction:column}.pairgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}.cup{background:#eef1e5;border-radius:10px;padding:12px 14px;border:1px solid #dbe0d2}.cup small{font:12px var(--mono);color:var(--sub)}.cup b{display:block;font-size:18px;margin-top:6px}.cup[data-face=flat]{background:#e0edc8}.cup[data-face=round]{background:#d7e7e1}.cup[data-face=side]{background:#f5e5ca}.pairresult{font:700 27px/1.35 "Songti SC",serif;margin:1px 0 4px}.pair .note{margin-bottom:14px}.pair button{align-self:start;margin-top:auto}.wide{margin-top:16px}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 7px}.buttons button{flex:0 1 auto}.actions{display:grid;grid-template-columns:1fr 1fr;gap:22px}.actions>div+div{border-left:1px solid var(--line);padding-left:22px}.data{font:12px/1.7 var(--mono);overflow-wrap:anywhere;color:var(--sub);margin-top:6px}.sectiontop{display:flex;align-items:center;justify-content:space-between;gap:10px}.tests{list-style:none;padding:0;margin:13px 0 0}.tests li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.pass{color:#236044}.fail{color:var(--red)}select{max-width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-size:14px;font-weight:650}details p{margin-top:8px}.hint{margin-top:8px;color:var(--sub);font-size:14px}.help{margin-top:17px}.help a{color:var(--ink)}[hidden]{display:none!important}
+@media(max-width:720px){.intro{align-items:start;flex-direction:column}.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}main{padding-top:23px}.panel{padding:16px}.actions{grid-template-columns:1fr;gap:14px}.actions>div+div{border-left:0;border-top:1px solid var(--line);padding:14px 0 0}.pairgrid{margin:12px 0}.meter{max-width:270px}.wide,.help{margin-top:12px}.grid{gap:12px}.ref{font-size:11px}.sectiontop{flex-wrap:wrap}}
+</style></head>
+<body>
+<header><div class="wrap"><span class="brand"><span class="logo" aria-hidden="true">筊</span>智能筊杯</span><span class="ref">SPEC §5 / §8 ①</span></div></header>
+<main class="wrap">
+<div class="intro"><div><h1>判面实验台</h1><p class="sub">测量重力投影，依次记录两块筊杯朝上的面。</p></div>
+<div class="toggle" aria-label="输入来源" role="group"><button id="simMode">桌面模拟</button><button id="phoneMode">手机传感器</button></div></div>
+<div class="grid">
+<section class="panel instrument"><div class="row"><h2>实时重力投影</h2><span class="tag" id="phase">待标定</span></div>
+<div class="meter"><svg viewBox="0 0 300 142" aria-hidden="true"><path d="M20 135 A130 125 0 0 1 280 135" pathLength="100" fill="none" stroke="#698b7d" stroke-width="10"/><path d="M20 135 A130 125 0 0 1 280 135" pathLength="100" fill="none" stroke="#d5eaa5" stroke-width="10" stroke-dasharray="25 50 25"/><path d="M20 135 A130 125 0 0 1 280 135" pathLength="100" fill="none" stroke="#163e36" stroke-width="12" stroke-dasharray="0.45 4.55"/><circle id="needle" cx="150" cy="10" r="5" fill="#fff" stroke="#193f36" stroke-width="2" visibility="hidden"/></svg>
+<div class="reading"><b id="score">—</b><span id="face">等待采样</span></div></div>
+<div class="axis"><span>−1　圆面</span><span>0　侧立</span><span>平面　+1</span></div>
+<div class="metrics"><div><small>加速度模长</small><b><span id="mag">—</span> <span class="unit">g</span></b></div><div><small>最大轴标准差</small><b><span id="std">—</span> <span class="unit">g</span></b></div><div><small>去偏角速度</small><b><span id="rate">—</span> <span class="unit">°/s</span></b></div></div></section>
+<section class="panel pair"><div class="row"><h2>双杯结果</h2><span class="ref" id="roundNo"></span></div><div class="pairgrid"><div class="cup" id="cupA"><small>A 杯</small><b>待记录</b></div><div class="cup" id="cupB"><small>B 杯</small><b>待记录</b></div></div><div role="status"><div class="pairresult" id="result">未判定</div><p class="note" id="roundHint"></p></div><button id="newRound">重新开一轮</button></section></div>
+<section class="panel wide actions"><div><h2 id="sourceTitle">模拟放置</h2><div id="simControls" class="buttons"><button data-pose="flat" class="primary">放平面</button><button data-pose="round">放圆面</button><button data-pose="side">放侧立</button></div>
+<div id="phoneControls" class="buttons" hidden><button id="enable" class="primary">启用传感器</button></div>
+<p class="note" id="sourceMsg" role="status"></p></div>
+<div><h2>方向标定</h2><div class="buttons"><button id="calibrate">标定</button></div><p class="note" id="calMsg" role="status"></p><p class="data" id="reference"></p></div></section>
+<section class="panel wide"><div class="sectiontop"><h2>组合验证</h2><button class="primary" id="verify">运行全部验证</button></div><div class="buttons"><label>回放数据　<select id="sampleSource"><option value="demo">内置模拟样本</option><option value="recorded">本次手机实录</option></select></label></div>
+<p class="note" id="verifyHint" role="status">回放四种有序组合和侧立样本，核对每块的判面及双杯结果。</p><ul class="tests" id="checks"></ul>
+<details id="capturePanel"><summary>录制手机姿态样本 <span id="clipCount">（0/3）</span></summary>
+<p id="captureHelp"></p><div class="buttons"><button data-record="flat">录正放</button><button data-record="round">录反放</button><button data-record="side">录侧立</button></div><p id="captureMsg" class="note" role="status"></p></details></section>
+<details class="help"><summary>使用说明 · iPhone 与桌面</summary><p><b>iPhone 打开</b>　将此文件放到手机能访问且证书受信任的 HTTPS 静态站点，在 Safari 地址栏直接打开文件网址。选择「手机传感器」，点「启用传感器」并允许访问运动数据。普通局域网 HTTP 地址无法申请此权限。</p>
+<p><b>标定与翻转</b>　在台面将手机屏幕朝上平放，点「标定」后松手。记下正投影，再手动翻转 180°，放稳后看翻面核验和负投影。只需拿起、轻放，侧立可借助支架。</p>
+<p><b>手测四组</b>　点「重新开一轮」，依次拿起、放稳两次，对应 A、B。按平＋圆、圆＋平、平＋平、圆＋圆各开一轮，预期依次为圣筊、圣筊、笑筊、阴筊。屏幕朝下时也可采样，拿起后查看已记录的面。</p>
+<p><b>电脑与回放</b>　双击文件后，桌面模拟中的每次点击代表拿起并放稳一次。点「运行全部验证」检查内置样本。实机标定后，在「录制手机姿态样本」分别录三种朝向，选「本次手机实录」再运行。样本保存在本页内存，刷新页面后清除。</p>
+<p id="ruleText"></p></details>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const FACES = {flat:'平面朝上', round:'圆面朝上', side:'未知（方向不明）'};
+const POSES = {flat:[0,0,1], round:[0,0,-1], side:[1,0,0]};
+const SIM_BIAS = [0.4,-0.3,0.2];
+const axes = [0,1,2];
+const norm = v => Math.hypot(...v);
+const unit = v => v.map(x=>x/norm(v));
+const dot = (a,b) => a.reduce((n,v,i)=>n+v*b[i],0);
+const mean = (samples,key) => axes.map(i=>samples.reduce((s,p)=>s+p[key][i],0)/samples.length);
+function maxStd(samples,key,avg){
+  return Math.max(...axes.map(i=>Math.sqrt(samples.reduce((s,p)=>s+(p[key][i]-avg[i])**2,0)/samples.length)));
+}
+function classify(s){return s>=CFG.face?'flat':s<=-CFG.face?'round':'side'}
+function combine(a,b){
+  if(!a||!b||a==='side'||b==='side') return '未判定';
+  if(a!==b) return '圣筊';
+  return a==='flat'?'笑筊':'阴筊';
+}
+const goodFrame = p => [p.t,...p.a,...p.w].every(Number.isFinite);
+// 保留跨过截止时间的那一帧，要求真实时间跨度达到要求；断流另行清空。
+function appendWindow(buf,p){
+  buf.push(p);
+  while(buf.length>1 && buf[1].t<=p.t-CFG.settleMs) buf.shift();
+}
+function continuous(prev,t){return prev==null || (t>prev && t-prev<=CFG.maxGapMs)}
+function measureCalibration(buf,p){
+  if(!goodFrame(p)||!continuous(buf.at(-1)?.t,p.t)) buf.length=0;
+  if(!goodFrame(p)||norm(p.a)<CFG.minG||norm(p.a)>CFG.maxG||norm(p.w)>=CFG.calGyroLimit){buf.length=0;return null}
+  appendWindow(buf,p);
+  const a=mean(buf,'a'), w=mean(buf,'w');
+  if(maxStd(buf,'a',a)>=CFG.axisStdG||maxStd(buf,'w',w)>=CFG.calGyroStd){buf.splice(0,buf.length-1);return null}
+  return p.t-buf[0].t>=CFG.settleMs?{u:unit(a),bias:w}:null;
+}
+class FaceDetector{
+  constructor(ref,locked=false){this.ref=ref;this.locked=locked;this.prev=null;this.clear()}
+  clear(){this.buf=[];this.since=null;this.candidate=null}
+  interrupt(){this.clear();this.prev=null} // 缺帧不代表捡起，保留已发锁。
+  step(p){
+    if(!goodFrame(p)){this.interrupt();return {phase:'数据不完整'}}
+    if(!continuous(this.prev,p.t)) this.interrupt();
+    this.prev=p.t;
+    const mag=norm(p.a), rate=norm(p.w.map((v,i)=>v-this.ref.bias[i]));
+    const m={mag,rate,phase:'正在采样'};
+    if(mag<CFG.minG||mag>CFG.maxG||rate>=CFG.gyroDps){
+      this.clear();this.locked=false;return {...m,moving:true,phase:'运动中'};
+    }
+    appendWindow(this.buf,p);
+    const avg=mean(this.buf,'a');
+    m.std=maxStd(this.buf,'a',avg);
+    if(m.std>=CFG.axisStdG){
+      this.clear();this.buf.push(p);this.locked=false;
+      return {...m,moving:true,phase:'姿态变化'};
+    }
+    m.s=Math.max(-1,Math.min(1,dot(unit(avg),this.ref.u)));m.face=classify(m.s);
+    if(p.t-this.buf[0].t<CFG.settleMs) return m;
+    if(this.candidate!==m.face){this.since=p.t;this.candidate=m.face}
+    if(p.t-this.since<CFG.confirmMs){m.phase='落稳确认';return m}
+    m.phase='已落稳';m.stable=true;
+    if(!this.locked){this.locked=true;m.emitted=true}
+    return m;
+  }
+}
+function simFrame(pose,t,moving=false){
+  const jitter=0.002*Math.sin(t/19);
+  return {t,a:moving?[0.22,0.15,1.24]:POSES[pose].map((x,i)=>x+(i===1?jitter:0)),
+    w:SIM_BIAS.map((x,i)=>x+(moving&&i===1?72:jitter))};
+}
+function demoClip(pose){
+  const out=[];for(let t=0;t<=CFG.recordMs;t+=CFG.simTickMs) out.push(simFrame(pose,t));
+  return out;
+}
+function demoReference(){
+  const buf=[];for(const p of demoClip('flat')){const ref=measureCalibration(buf,p);if(ref)return ref}
+  return null;
+}
+function storeFace(pair,face){if(pair.length<2)pair.push(face)}
+const cases=[
+  ['平面 ＋ 圆面','flat','round','圣筊'],['圆面 ＋ 平面','round','flat','圣筊'],
+  ['平面 ＋ 平面','flat','flat','笑筊'],['圆面 ＋ 圆面','round','round','阴筊'],
+  ['侧立 ＋ 平面','side','flat','未判定']
+];
+let mode,ref,detector,latest={},pair=[],roundNo=0,expired=false,attempt=null,flipOK=false;
+let active=false,asking=false,session=0,lastArrival=null,calBuf=null,calStart=0;
+let simPose='flat',movingUntil=0,clips={},recording=null,renderAt=0;
+function setCalMessage(s){$('calMsg').textContent=s}
+function showRef(){
+  $('reference').textContent=ref?'u = ('+ref.u.map(x=>x.toFixed(3)).join(', ')+') · 翻面核验'+(flipOK?'已通过':'待翻转'):'';
+}
+function renderRound(){
+  $('roundNo').textContent='轮次 '+String(roundNo).padStart(2,'0');
+  ['cupA','cupB'].forEach((id,i)=>{const v=pair[i];$(id).dataset.face=v||'';$(id).querySelector('b').textContent=v?FACES[v]:'待记录'});
+  $('result').textContent=expired?'本轮无效':combine(...pair);
+  $('roundHint').textContent=expired?'超过落稳时限，请重新开一轮。':pair.length===2?
+    (pair.includes('side')?'有一块方向不明，请检查放置姿态后重测。':'两块均已记录，可以重新开一轮。'):
+    pair.length===1?'已记录 A。再次拿起并放稳，记录 B。':ref?'等待 A 杯。拿起并放稳，或点模拟朝向。':'请先启用传感器并标定，再记录 A 杯。';
+}
+function startRound(){
+  pair=[];expired=false;attempt=null;roundNo++;
+  if(ref)detector=new FaceDetector(ref,true);
+  renderRound();
+}
+function renderMeter(){
+  const m=latest;
+  $('phase').textContent=m.phase||'待采样';const has=Number.isFinite(m.s);
+  $('score').textContent=has?(m.s>=0?'+':'−')+Math.abs(m.s).toFixed(3):'—';
+  $('face').textContent=has?((m.stable?'':'预览 · ')+FACES[m.face]):m.phase||'等待采样';
+  for(const [id,val,d] of [['mag',m.mag,2],['std',m.std,3],['rate',m.rate,1]])$(id).textContent=Number.isFinite(val)?val.toFixed(d):'—';
+  const theta=(1-(has?m.s:0))*Math.PI/2;
+  $('needle').setAttribute('cx',150+130*Math.cos(theta));$('needle').setAttribute('cy',135-125*Math.sin(theta));
+  $('needle').setAttribute('visibility',has?'visible':'hidden');
+}
+function renderControls(){
+  const phone=mode==='phone';
+  $('simMode').setAttribute('aria-pressed',String(!phone));$('phoneMode').setAttribute('aria-pressed',String(phone));
+  $('sourceTitle').textContent=phone?'手机采样':'模拟放置';$('simControls').hidden=phone;$('phoneControls').hidden=!phone;
+  $('enable').disabled=asking||active;$('enable').textContent=active?'传感器已启用':asking?'等待授权…':'启用传感器';
+  $('calibrate').disabled=(phone&&!active)||!!recording||!!calBuf;
+  for(const b of document.querySelectorAll('[data-pose]')) b.disabled=!!calBuf;
+  for(const b of document.querySelectorAll('[data-record]'))b.disabled=!phone||!active||!ref||!!recording||!!calBuf;
+  $('newRound').disabled=!!recording||!!calBuf;
+  $('clipCount').textContent='（'+Object.keys(clips).length+'/3）';
+}
+function clearChecks(){
+  $('checks').replaceChildren();$('verifyHint').textContent='回放四种有序组合和侧立样本，核对每块的判面及双杯结果。';
+}
+function setMode(next){
+  if(next===mode)return;
+  window.removeEventListener('devicemotion',onMotion);session++;mode=next;active=false;asking=false;lastArrival=null;calBuf=null;recording=null;
+  flipOK=false;simPose='flat';movingUntil=0;ref=next==='sim'?demoReference():null;detector=null;
+  latest={phase:ref?'等待模拟放置':'待启用'};startRound();renderMeter();
+  $('sourceMsg').textContent=next==='sim'?'每次点击模拟一次拿起、放置。连续两次可选择同一朝向。':'点按钮后允许读取运动数据，再将手机屏幕朝上平放。';
+  setCalMessage(ref?'已按模拟屏幕朝上样本标定。可放圆面查看投影变负。':'将屏幕朝上平放，启用采样后点「标定」。');
+  $('captureMsg').textContent='';showRef();renderControls();
+}
+function installCalibration(r){
+  ref=r;calBuf=null;flipOK=false;startRound();latest={phase:'标定完成'};
+  setCalMessage('标定完成。请翻转 180° 并放稳，核验负投影。');
+  showRef();renderControls();
+}
+function feed(p){
+  const now=performance.now();
+  if(recording) collect(p,now);
+  if(calBuf){
+    const r=measureCalibration(calBuf,p);latest={phase:'标定中',mag:goodFrame(p)?norm(p.a):undefined};
+    if(r)installCalibration(r);
+  }else if(detector){
+    latest=detector.step(p);
+    if(latest.stable&&latest.s<=-CFG.face&&!flipOK){flipOK=true;showRef();setCalMessage('翻面核验通过。屏幕朝下时，落稳投影为 '+latest.s.toFixed(3)+'。')}
+    if(!recording&&!expired&&pair.length<2){
+      if(latest.moving&&attempt===null)attempt=now;
+      if(attempt!==null&&now-attempt>=CFG.timeoutMs){expired=true;attempt=null;renderRound()}
+      else if(latest.emitted&&attempt!==null){storeFace(pair,latest.face);attempt=null;renderRound()}
+    }
+  }else latest=goodFrame(p)?{phase:'待标定',mag:norm(p.a)}:{phase:'数据不完整'};
+  if(now-renderAt>=60||latest.emitted){renderMeter();renderAt=now}
+}
+function onMotion(e){
+  if(mode!=='phone'||!active||document.hidden)return;
+  const a=e.accelerationIncludingGravity,w=e.rotationRate;
+  const raw=[a?.x,a?.y,a?.z], rates=[w?.beta,w?.gamma,w?.alpha];
+  const p={t:e.timeStamp,a:raw.map(v=>Number.isFinite(v)?v/CFG.gravity:NaN),w:rates};
+  lastArrival=performance.now();
+  const status=goodFrame(p)?'正在读取加速度计与陀螺仪。':'六轴读数不完整，请检查运动权限或换用支持的设备。';
+  if($('sourceMsg').textContent!==status)$('sourceMsg').textContent=status;
+  feed(p);
+}
+$('enable').onclick=async()=>{
+  const id=session,api=window.DeviceMotionEvent;
+  if(!window.isSecureContext){$('sourceMsg').textContent='请在 Safari 中直接打开受信任的 HTTPS 网址，再启用传感器。';return}
+  if(!api){$('sourceMsg').textContent='此浏览器未提供 DeviceMotionEvent。可用 iPhone Safari 或桌面模拟。';return}
+  asking=true;renderControls();
+  try{
+    const permission=typeof api.requestPermission==='function'?await api.requestPermission():'granted';
+    if(id!==session)return;
+    if(permission!=='granted'){$('sourceMsg').textContent='运动权限未获允许。请检查该网站的权限，重新打开页面后再点启用。';return}
+    active=true;lastArrival=performance.now();window.addEventListener('devicemotion',onMotion);
+    $('sourceMsg').textContent='已开始监听，等待第一帧六轴数据。';
+  }catch{if(id===session)$('sourceMsg').textContent='未能取得运动权限。请在 Safari 直接打开 HTTPS 页面，再点启用。'}
+  finally{if(id===session){asking=false;renderControls()}}
+};
+$('simMode').onclick=()=>setMode('sim');$('phoneMode').onclick=()=>setMode('phone');
+$('calibrate').onclick=()=>{
+  if(mode==='sim'){simPose='flat';movingUntil=0}
+  calBuf=[];calStart=performance.now();attempt=null;
+  setCalMessage('请保持屏幕朝上静止，正在测量重力方向与陀螺仪零偏。');renderControls();
+};
+$('newRound').onclick=()=>{startRound();latest={phase:'等待拿起'};renderMeter()};
+for(const b of document.querySelectorAll('[data-pose]')) b.onclick=()=>{
+  simPose=b.dataset.pose;movingUntil=performance.now()+160;
+};
+function cancelCapture(message){recording=null;$('captureMsg').textContent=message;renderControls()}
+function finishCapture(){
+  const r=recording;
+  if(r.samples.length<2 || r.samples.at(-1).t-r.samples[0].t<CFG.recordMs-CFG.maxGapMs){
+    cancelCapture('记录不完整，请保持页面在前台再录一次。');return;
+  }
+  clips[r.pose]={ref:r.ref,samples:r.samples,lead:r.lead}; // 保留准备期的拿起与翻转，以及按用户标注的静置段。
+  $('captureMsg').textContent='已保存'+FACES[r.pose]+'样本，静置段共 '+r.samples.length+' 帧。';
+  recording=null;clearChecks();renderControls();
+  if(Object.keys(clips).length===3)$('sampleSource').value='recorded';
+}
+function collect(p,now){
+  const r=recording;
+  if((r.last!==null&&!continuous(r.last,p.t))||!goodFrame(p)){cancelCapture('采样中断或读数缺失，本段请重录。');return}
+  r.last=p.t;
+  if(now<r.begin){r.lead.push(p);return}
+  if(now>=r.end){finishCapture();return}
+  if(!r.samples.length)$('captureMsg').textContent='正在记录静置段，请保持姿态。';
+  r.samples.push(p);
+}
+for(const b of document.querySelectorAll('[data-record]')) b.onclick=()=>{
+  const begin=performance.now()+CFG.prepareMs;
+  recording={pose:b.dataset.record,ref,begin,end:begin+CFG.recordMs,samples:[],lead:[],last:null};
+  startRound();renderControls();
+  $('captureMsg').textContent='请在 '+CFG.prepareMs/1000+' 秒内摆好所选姿态，保持到记录完成。';
+};
+function replay(clip){
+  const d=new FaceDetector(clip.ref);const events=[];
+  for(const p of clip.samples){const v=d.step(p);if(v.emitted)events.push(v.face)}
+  return events;
+}
+$('sampleSource').onchange=clearChecks;
+$('verify').onclick=()=>{
+  clearChecks();const real=$('sampleSource').value==='recorded';
+  if(real&&Object.keys(clips).length<3){$('verifyHint').textContent='请在手机模式录齐正放、反放、侧立三段实录。';$('capturePanel').open=true;return}
+  const bank=real?clips:Object.fromEntries(Object.keys(POSES).map(k=>[k,{ref:demoReference(),samples:demoClip(k)}]));
+  let passed=0;
+  for(const [name,a,b,expected] of cases){
+    const ea=replay(bank[a]),eb=replay(bank[b]),out=[];
+    if(ea.length)storeFace(out,ea[0]);if(eb.length)storeFace(out,eb[0]);
+    const actual=combine(...out),ok=ea.length===1&&eb.length===1&&ea[0]===a&&eb[0]===b&&actual===expected;
+    const row=document.createElement('li'),label=document.createElement('span'),verdict=document.createElement('b');
+    label.textContent=name;verdict.className=ok?'pass':'fail';
+    verdict.textContent=(ok?'✓ ':'✗ ')+actual;
+    if(!ok)label.append(document.createElement('br'),document.createTextNode('实测 A：'+(ea.map(k=>FACES[k]).join('、')||'无记录')+'，B：'+(eb.map(k=>FACES[k]).join('、')||'无记录')+'；预期 '+expected));
+    row.append(label,verdict);$('checks').append(row);if(ok)passed++;
+  }
+  $('verifyHint').textContent=(real?'本次手机实录':'内置模拟样本')+' · '+passed+'/5 通过。每段静置样本应恰好发出一次结果。';
+};
+function pauseInput(){
+  detector?.interrupt();if(calBuf){calBuf=null;setCalMessage('标定已中断，请回到页面后重新标定。')}
+  if(recording)cancelCapture('切换页面中断了录制，请重新录制。');
+  if(attempt!==null){attempt=null;expired=true;renderRound()}
+  latest={phase:'采样已暂停'};renderMeter();renderControls();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseInput()});
+setInterval(()=>{
+  if(document.hidden)return;
+  const now=performance.now();
+  if(mode==='sim')feed(simFrame(simPose,now,now<movingUntil));
+  if(active&&now-lastArrival>CFG.maxGapMs){
+    detector?.interrupt();if(calBuf)calBuf.length=0;
+    if(recording&&now-lastArrival>CFG.maxGapMs*2)cancelCapture('采样中断，请重新录制。');
+    latest={phase:'等待传感器'};renderMeter();
+    if(now-lastArrival>1500)$('sourceMsg').textContent='尚无运动数据。请保持 Safari 在前台，检查网站权限和设备支持。';
+  }
+  if(calBuf&&now-calStart>=CFG.timeoutMs){
+    calBuf=null;setCalMessage('未取得足够的连续静止数据，请放稳手机后重新标定。');
+    if(ref)startRound();renderControls();
+  }
+  if(attempt!==null&&now-attempt>=CFG.timeoutMs){expired=true;attempt=null;renderRound()}
+},CFG.simTickMs);
+$('ruleText').textContent='落稳条件：连续 '+CFG.settleMs+' ms 内，每帧加速度模长在 '+CFG.minG+'–'+CFG.maxG+' g，三轴各自标准差 < '+CFG.axisStdG+' g，去偏角速度模长始终 < '+CFG.gyroDps+' °/s。投影 s ≥ '+CFG.face+' 判平面、s ≤ −'+CFG.face+' 判圆面，其余为未知。分类再稳定 '+CFG.confirmMs+' ms 后锁定。';
+$('captureHelp').textContent='在手机模式完成标定后，点所需朝向，'+CFG.prepareMs/1000+' 秒内摆好手机，然后保持 '+CFG.recordMs/1000+' 秒。回放使用这段静置数据；重录会替换同一朝向的样本。';
+setMode(/iPhone|iPad|Android/i.test(navigator.userAgent)?'phone':'sim');
+</script></body></html>
